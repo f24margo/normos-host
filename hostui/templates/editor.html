@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NormOS — Редактор чернетки</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #1e293b; }
+
+    /* Верхняя навигация */
+    .navbar { display: flex; align-items: center; justify-content: space-between; background: #0f172a; color: #fff; padding: 0 20px; height: 52px; }
+    .navbar-brand { font-weight: 700; font-size: 16px; color: #38bdf8; text-decoration: none; }
+    .navbar-menu { display: flex; gap: 8px; }
+    .navbar-link { color: #94a3b8; text-decoration: none; font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 6px; transition: all 0.2s; }
+    .navbar-link:hover, .navbar-link.active { background: #1e293b; color: #fff; }
+
+    /* Основной макет рабочей области */
+    .app-container { display: flex; height: calc(100vh - 52px); overflow: hidden; }
+
+    /* Левая область — Редактор */
+    .main-content { flex: 1; display: flex; flex-direction: column; padding: 16px 20px; min-width: 0; background: #f8fafc; }
+    
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #ffffff; padding: 10px 16px; border: 1px solid #e2e8f0; border-radius: 8px 8px 0 0; border-bottom: none; }
+    .toolbar-group { display: flex; align-items: center; gap: 10px; }
+    .toolbar label { font-size: 13px; font-weight: 600; color: #475569; }
+    .toolbar input[type="date"] { padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; outline: none; }
+    
+    /* Кнопки управления */
+    .btn { padding: 7px 14px; border: none; border-radius: 6px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; font-size: 13px; transition: background 0.2s; }
+    .btn:hover { background: #1d4ed8; }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-secondary { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .btn-secondary:hover { background: #e2e8f0; color: #0f172a; }
+
+    #draftEditor {
+      flex: 1; border: 1px solid #cbd5e1; border-radius: 0 0 8px 8px; padding: 16px; font-size: 14px; line-height: 1.6; overflow-y: auto; background: #ffffff; outline: none;
+    }
+    #draftEditor:focus { border-color: #3b82f6; box-shadow: inset 0 0 0 1px #3b82f6; }
+
+    /* Правая боковая панель */
+    .sidebar { width: 360px; background: #ffffff; border-left: 1px solid #e2e8f0; display: flex; flex-direction: column; }
+
+    /* Переключатель вкладок боковой панели */
+    .sidebar-tabs { display: flex; border-bottom: 1px solid #e2e8f0; background: #f1f5f9; }
+    .tab-btn { flex: 1; padding: 12px; border: none; background: none; font-size: 13px; font-weight: 600; color: #64748b; cursor: pointer; border-bottom: 2px solid transparent; }
+    .tab-btn.active { color: #2563eb; border-bottom-color: #2563eb; background: #ffffff; }
+
+    /* Содержимое вкладок */
+    .tab-content { flex: 1; overflow-y: auto; display: none; flex-direction: column; padding: 16px; gap: 12px; }
+    .tab-content.active { display: flex; }
+
+    /* Поиск шаблонов */
+    .search-box { width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; outline: none; }
+    .search-box:focus { border-color: #2563eb; }
+
+    /* Карточки шаблонов */
+    .cards-list { display: flex; flex-direction: column; gap: 8px; }
+    .card-item { padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fff; cursor: pointer; transition: all 0.15s ease; }
+    .card-item:hover { border-color: #2563eb; background: #eff6ff; transform: translateY(-1px); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .card-id { font-size: 12px; font-weight: 700; color: #1e40af; }
+    .card-title { font-size: 13px; font-weight: 500; color: #1e293b; }
+    .badge { font-size: 10px; background: #fef3c7; color: #92400e; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+
+    /* Блок Инспектора */
+    .inspector-block { font-size: 13px; margin-bottom: 12px; }
+    .inspector-block h3 { font-size: 13px; font-weight: 600; margin: 0 0 6px; color: #0f172a; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #e2e8f0; margin: 2px; font-size: 12px; color: #334155; }
+    pre { white-space: pre-wrap; word-break: break-word; font-size: 11px; background: #f8fafc; padding: 8px; border-radius: 6px; border: 1px solid #e2e8f0; max-height: 240px; overflow: auto; }
+    .status { font-size: 12px; color: #64748b; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="/workspace/" class="navbar-brand">NormOS Lab</a>
+    <div class="navbar-menu">
+      <a href="/workspace/" class="navbar-link">Швидка перевірка</a>
+      <a href="/editor/" class="navbar-link active">Редактор</a>
+      <a href="/chat/" class="navbar-link">Чат</a>
+      <a href="/documents/" class="navbar-link">Документи</a>
+      <a href="/research/" class="navbar-link">Research</a>
+    </div>
+  </nav>
+
+  <div class="app-container">
+    <!-- Левая область: Рабочая зона редактора -->
+    <main class="main-content">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <label for="sessionDate">Дата сесії:</label>
+          <input type="date" id="sessionDate" />
+          <span class="status" id="statusLine"></span>
+        </div>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary" onclick="clearDraft()">Очистити</button>
+          <button type="button" class="btn" id="btnCheck" disabled onclick="checkDraft()">Перевірити чернетку</button>
+        </div>
+      </div>
+
+      <div id="draftEditor" contenteditable="true" role="textbox" aria-multiline="true" placeholder="Клацніть на шаблон праворуч для додавання тексту або почніть вводити вручну..."></div>
+    </main>
+
+    <!-- Правая боковая панель с вкладками -->
+    <aside class="sidebar">
+      <div class="sidebar-tabs">
+        <button class="tab-btn active" id="tabBtnTemplates" onclick="switchTab('templates')">
+          Шаблони МСУ (<span id="cardsCount">0</span>)
+        </button>
+        <button class="tab-btn" id="tabBtnInspector" onclick="switchTab('inspector')">
+          Інспектор
+        </button>
+      </div>
+
+      <!-- Вкладка 1: Шаблоны -->
+      <div class="tab-content active" id="tab-templates">
+        <input type="text" id="searchCards" class="search-box" placeholder="Пошук шаблону..." oninput="filterCards()">
+        <div class="cards-list" id="cardsList"></div>
+      </div>
+
+      <!-- Вкладка 2: Инспектор -->
+      <div class="tab-content" id="tab-inspector">
+        <div id="inspector">
+          <p class="status">Натисніть «Перевірити чернетку», щоб запустити аналізатор.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // Данные от Django
+    const TEMPLATE_CARDS = {{ template_cards_json|safe }};
+
+    const draftEl = document.getElementById("draftEditor");
+    const btnCheck = document.getElementById("btnCheck");
+    const sessionDateEl = document.getElementById("sessionDate");
+    const statusLine = document.getElementById("statusLine");
+    const inspector = document.getElementById("inspector");
+
+    document.getElementById("cardsCount").textContent = TEMPLATE_CARDS.length;
+
+    // Переключение вкладок панели
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+      if (tabName === 'templates') {
+        document.getElementById('tabBtnTemplates').classList.add('active');
+        document.getElementById('tab-templates').classList.add('active');
+      } else {
+        document.getElementById('tabBtnInspector').classList.add('active');
+        document.getElementById('tab-inspector').classList.add('active');
+      }
+    }
+
+    function getPlainText() {
+      return (draftEl.innerText || "").replace(/\u00a0/g, " ").trim();
+    }
+
+    function updateCheckEnabled() {
+      btnCheck.disabled = getPlainText().length === 0;
+    }
+
+    draftEl.addEventListener("input", updateCheckEnabled);
+
+    function escapeHtml(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderCards(cardsToRender = TEMPLATE_CARDS) {
+      const box = document.getElementById("cardsList");
+      box.innerHTML = "";
+      
+      cardsToRender.forEach(function (c) {
+        const row = document.createElement("div");
+        row.className = "card-item";
+        const badge = (c.template_text_status === "draft") ? '<span class="badge">чернетка</span>' : "";
+        
+        row.innerHTML = `
+          <div class="card-header">
+            <span class="card-id">${escapeHtml(c.id)}</span>
+            ${badge}
+          </div>
+          <div class="card-title">${escapeHtml(c.title)}</div>
+        `;
+        row.addEventListener("click", function () { addTemplate(c); });
+        box.appendChild(row);
+      });
+    }
+
+    function filterCards() {
+      const query = document.getElementById("searchCards").value.toLowerCase();
+      const filtered = TEMPLATE_CARDS.filter(c => 
+        (c.id && String(c.id).toLowerCase().includes(query)) ||
+        (c.title && c.title.toLowerCase().includes(query))
+      );
+      renderCards(filtered);
+    }
+
+    function addTemplate(card) {
+      const dateVal = sessionDateEl.value || "…";
+      const block = (card.template_text || "").split("{session_date}").join(dateVal);
+      const cur = getPlainText();
+      
+      draftEl.innerText = cur ? (cur + "\n\n" + block) : block;
+      updateCheckEnabled();
+      statusLine.textContent = "Додано " + card.id;
+    }
+
+    function clearDraft() {
+      draftEl.innerText = "";
+      inspector.innerHTML = '<p class="status">Натисніть «Перевірити чернетку», щоб запустити аналізатор.</p>';
+      updateCheckEnabled();
+      statusLine.textContent = "";
+    }
+
+    async function checkDraft() {
+      const text = getPlainText();
+      if (!text) return;
+      
+      statusLine.textContent = "Перевірка…";
+      btnCheck.disabled = true;
+
+      // Автоматически переключаем на вкладку Инспектора
+      switchTab('inspector');
+      inspector.innerHTML = '<p class="status">Триває аналіз документа...</p>';
+
+      try {
+        const response = await fetch("/api/analyze/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: text,
+            layers: ["verbs", "modality", "roles", "msu"]
+          })
+        });
+        const data = await response.json();
+        renderInspector(data);
+        statusLine.textContent = response.ok ? "Готово" : "Помилка аналізу";
+      } catch (e) {
+        statusLine.textContent = "Помилка мережі";
+        inspector.innerHTML = "<p class=\"status\">" + escapeHtml(String(e)) + "</p>";
+      }
+      updateCheckEnabled();
+    }
+
+    function renderInspector(data) {
+      if (!data || data.status === "error") {
+        inspector.innerHTML = "<p class=\"status\">" + escapeHtml((data && data.message) || "Немає даних") + "</p>";
+        return;
+      }
+      const verbs = data.verbs_found || data.verbs || [];
+      const modality = data.modality || data.final_modality || "";
+      const deciding = data.deciding_verb || data.verb || "";
+      const cards = data.msu_cards || data.cards || data.matched_cards || [];
+      const result = data.result || data.verdict || "";
+
+      let html = "";
+      if (result) {
+        html += "<div class=\"inspector-block\"><h3>Вердикт</h3><div>" + escapeHtml(String(result)) + "</div></div>";
+      }
+      if (deciding || modality) {
+        html += "<div class=\"inspector-block\"><h3>Дія / модальність</h3><div>" +
+          escapeHtml(String(deciding || "—")) + " · <span class=\"pill\">" +
+          escapeHtml(String(modality || "—")) + "</span></div></div>";
+      }
+      if (Array.isArray(verbs) && verbs.length) {
+        html += "<div class=\"inspector-block\"><h3>Знайдені дії</h3><div>";
+        verbs.slice(0, 30).forEach(function (v) {
+          const label = typeof v === "string" ? v : (v.lemma || v.id || JSON.stringify(v));
+          const mod = typeof v === "object" && v.modality ? v.modality : "";
+          html += "<span class=\"pill\">" + escapeHtml(label) + (mod ? " (" + escapeHtml(mod) + ")" : "") + "</span>";
+        });
+        html += "</div></div>";
+      }
+      if (Array.isArray(cards) && cards.length) {
+        html += "<div class=\"inspector-block\"><h3>Картки МСУ</h3><div>";
+        cards.forEach(function (c) {
+          html += "<div>• <strong>" + escapeHtml(String(c.id || c.card_id || "")) + "</strong> " + escapeHtml(String(c.title || "")) + "</div>";
+        });
+        html += "</div></div>";
+      }
+      html += "<div class=\"inspector-block\"><h3>Debug</h3><pre>" + escapeHtml(JSON.stringify(data, null, 2).slice(0, 4000)) + "</pre></div>";
+      inspector.innerHTML = html || "<p class=\"status\">Порожня відповідь</p>";
+    }
+
+    // Первичная инициализация
+    renderCards();
+    updateCheckEnabled();
+  </script>
+</body>
+</html>

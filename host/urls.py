@@ -15,6 +15,7 @@ urlpatterns = [
 
     path('workspace/', views.workspace_page, name='workspace'),
     path('chat/', views.chat_page, name='chat_page'),
+    path('editor/', views.editor_page, name='editor'),
 
     path('api/chat/', views.chat_page, name='api_chat'),
     path('api/analyze/', views.analyze_api, name='analyze_api'),

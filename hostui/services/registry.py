@@ -2,18 +2,19 @@ import json
 from pathlib import Path
 from django.conf import settings
 
+
 class RegistryService:
     """Сервис загрузки, кэширования и управления нормативными индексами и словарями."""
-    
+
     def __init__(self):
         self.base_dir = Path(settings.BASE_DIR)
         self.package_dir = self.base_dir / "packages" / "msu_ua"
         self.oov_path = self.base_dir / "data" / "oov_queue.json"
-        
+
         self.verbs_db = {}
         self.agents_db = {}
         self.cards_db = {}
-        
+
         self.reload_all()
 
     def reload_all(self):
@@ -51,3 +52,19 @@ class RegistryService:
             except Exception:
                 return {}
         return {}
+
+    def get_cards_with_template(self) -> list:
+        """Картки з непорожнім template_text (NKS-015 Editor)."""
+        out = []
+        for cid, cdata in self.cards_db.items():
+            tt = cdata.get("template_text")
+            if not tt or not str(tt).strip():
+                continue
+            out.append({
+                "id": cdata.get("id") or cid,
+                "title": cdata.get("title") or cid,
+                "template_text": str(tt),
+                "template_text_status": cdata.get("template_text_status") or "draft",
+            })
+        out.sort(key=lambda x: x["id"])
+        return out

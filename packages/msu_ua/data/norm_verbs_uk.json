@@ -2,7 +2,7 @@
   "version": "0.3.0-draft",
   "lang": "uk",
   "domain": "msu",
-  "total": 87,
+  "total": 88,
   "verbs": [
     {
       "id": "V001",
@@ -1441,8 +1441,20 @@
         "Рада"
       ],
       "status": "draft"
+    },
+    {
+      "id": "V088",
+      "lemma": "вживати",
+      "forms": [
+        "вживати"
+      ],
+      "modality": "OBL",
+      "transition_type": "state_change",
+      "transition_type_status": "reviewed",
+      "typical_agents": [],
+      "status": "draft"
     }
   ],
-  "last_updated": "2026-08-14",
+  "last_updated": "2026-08-17",
   "changelog_note": "0.3.0: поле 'category' перейменовано на 'transition_type' (NKS-011). Додано 'transition_type_status' (default/needs_review). 7 лем переглянуто вручну (delegate x3, state_change x3) — потребують підтвердження через triage. 3 леми отримали 'review_note' для подальшого ревью (V079, V064, V065)."
 }
