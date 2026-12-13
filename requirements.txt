@@ -7,3 +7,4 @@ pandas
 spacy
 pymorphy3
 git+https://github.com/f24margo/normos-lab-demo.git@1846494
+pyyaml
